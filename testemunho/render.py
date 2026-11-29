@@ -4,7 +4,7 @@ em um único encode final."""
 import math, os, shutil, subprocess, textwrap, threading
 from pathlib import Path
 from . import config, music, vision_fx
-from .media import probe, run_ffmpeg, FFmpegError, Cancelled
+from .media import probe, run_ffmpeg, FFmpegError, Cancelled, has_filter
 from .subtitles import build_ass
 
 TD = {"corte": 0.0, "dissolve": 0.4, "fade_preto": 0.7}
@@ -53,14 +53,17 @@ def light_filter(s, raw_stats=None):
         if abs(g - 1) > 0.03:
             f.append(f"eq=gamma={g:.3f}")
     if abs(s.get("exposure", 0)) > 0.01:
-        f.append(f"exposure=exposure={s['exposure']:.2f}")
+        f.append(f"exposure=exposure={s['exposure']:.2f}" if has_filter("exposure")
+                 else f"eq=gamma={2 ** s['exposure']:.3f}")
     if s.get("contrast"):
         f.append(f"eq=contrast={1 + s['contrast'] / 100:.3f}")
     sh, hl = s.get("shadows", 0) / 50, s.get("highlights", 0) / 50
     if sh or hl:
         f.append(f"curves=all='0/{max(0, 0.05 * sh):.3f} 0.25/{0.25 + 0.07 * sh:.3f} 0.75/{0.75 + 0.07 * hl:.3f} 1/{min(1, 1 + 0.04 * hl):.3f}'")
     if s.get("temperature"):
-        f.append(f"colortemperature=temperature={6500 - 25 * s['temperature']:.0f}:mix=0.6")
+        t = s["temperature"] / 100
+        f.append(f"colortemperature=temperature={6500 - 25 * s['temperature']:.0f}:mix=0.6" if has_filter("colortemperature")
+                 else f"colorbalance=rm={0.08 * t:.3f}:bm={-0.08 * t:.3f}:rh={0.05 * t:.3f}:bh={-0.05 * t:.3f}")
     return ",".join(f)
 
 
@@ -91,7 +94,11 @@ def _audio_chain(d, s):
     if s.get("denoise", True):
         f.append("afftdn=nf=-25")
     if s.get("voice_pitch"):
-        f.append(f"rubberband=pitch={2 ** (s['voice_pitch'] / 12):.4f}:formant={'preserved' if s.get('voice_formant') == 'preservar' else 'shifted'}")
+        r = 2 ** (s["voice_pitch"] / 12)
+        if has_filter("rubberband"):
+            f.append(f"rubberband=pitch={r:.4f}:formant={'preserved' if s.get('voice_formant') == 'preservar' else 'shifted'}")
+        else:   # alternativa sem rubberband: muda tom e timbre juntos
+            f.append(f"asetrate={48000 * r:.0f},aresample=48000,atempo={1 / r:.4f}")
     f += ["equalizer=f=3000:t=q:w=1.2:g=2", "acompressor=threshold=0.08:ratio=3:attack=5:release=150:makeup=1.5",
           "afade=t=in:d=0.02", f"afade=t=out:st={max(0, d - 0.04):.3f}:d=0.04", "aformat=channel_layouts=stereo"]
     return ",".join(f)

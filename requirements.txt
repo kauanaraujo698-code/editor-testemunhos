@@ -4,3 +4,4 @@ numpy>=1.26
 opencv-python-headless>=4.9
 mediapipe>=0.10.14   # detecção de rosto e segmentação de pessoa (modelos baixados na 1ª utilização)
 anthropic>=2.0       # opcional: só usado com ANTHROPIC_API_KEY e a opção "Refinar análise com Claude"
+gradio>=4.0          # opcional: versão web (web_app.py / Colab)

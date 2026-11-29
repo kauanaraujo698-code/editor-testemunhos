@@ -3,7 +3,17 @@
 Programa desktop que recebe o **vídeo bruto** de um testemunho e um **vídeo de referência**, analisa os dois
 e monta automaticamente uma primeira edição no estilo da referência — sem inventar falas.
 
-## Instalação
+## Testar grátis, sem instalar nada (Google Colab)
+
+[![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kauanaraujo698-code/editor-testemunhos/blob/main/Editor_Testemunhos_Colab.ipynb)
+
+Clique no botão, entre com sua conta Google, vá em **Ambiente de execução → Executar tudo** e abra o link
+`https://….gradio.live` que aparece no fim. A interface web tem os mesmos recursos de edição (exceto a timeline
+gráfica e as prévias instantâneas, que são da versão desktop).
+
+Versão web local: `pip install gradio && python3 web_app.py` → http://localhost:7860
+
+## Instalação (versão desktop)
 
 ```bash
 sudo apt install ffmpeg libgles2 libegl1   # FFmpeg 6+ (com rubberband) e libs do MediaPipe

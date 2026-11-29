@@ -92,3 +92,15 @@ def sample_frames(path, fps=2.0, w=160, h=90, max_frames=1200):
 def file_key(path):
     st = Path(path).stat()
     return hashlib.sha1(f"{Path(path).resolve()}|{st.st_size}|{st.st_mtime_ns}".encode()).hexdigest()[:12]
+
+
+_FILTERS = None
+
+
+def has_filter(name):
+    """Verifica se o FFmpeg instalado tem o filtro (versões antigas, ex.: 4.4 do Colab, não têm todos)."""
+    global _FILTERS
+    if _FILTERS is None:
+        out = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True).stdout
+        _FILTERS = {ln.split()[1] for ln in out.splitlines() if len(ln.split()) > 2 and "->" in ln}
+    return name in _FILTERS
